@@ -1,0 +1,28 @@
+:host { display: block; min-width: 0; }
+.date-field { position: relative; }
+.date-field:has(.clear) .input-button { padding-right: 2.7rem; }
+.placeholder { color: #69768d; }
+.clear { position: absolute; inset: 3px 3px auto auto; }
+.calendar {
+  position: fixed; inset: auto; margin: 0; width: min(19rem, calc(100vw - 16px)); max-height: calc(100dvh - 16px);
+  padding: .7rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink);
+  box-shadow: 0 8px 24px #202e4930; overflow: auto;
+}
+.calendar-header { display: flex; gap: .25rem; align-items: center; margin-bottom: .45rem; }
+.calendar-header > input { flex: 0 0 4.6rem; padding-inline: .4rem; text-align: center; }
+.calendar-header > select { flex: 1 1 0; min-width: 0; text-transform: capitalize; }
+.calendar-header > :is(input, select, button) { min-height: 34px; }
+.calendar-header > button { width: 30px; min-width: 30px; }
+.days, .months { display: grid; gap: .2rem; }
+.days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.months { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.weekday { text-align: center; color: var(--muted); font-size: .72rem; padding-block: .25rem; }
+.days button, .months button {
+  min-height: 34px; padding: .2rem; border: 1px solid transparent; border-radius: 7px;
+  background: transparent; color: var(--ink); font-size: .85rem; text-transform: capitalize;
+}
+.calendar button:not(:disabled):hover { background: var(--primary-soft); color: var(--primary-dark); }
+.days [aria-current="date"] { border-color: var(--line); color: var(--primary-dark); }
+.calendar button[aria-pressed="true"], .calendar button[aria-pressed="true"]:hover {
+  background: var(--primary); color: white; font-weight: 650;
+}

@@ -1,0 +1,208 @@
+<div class="breadcrumb"><a routerLink="/">Início</a><app-icon name="right"/>
+  @if (group !== page.title) { <span>{{ group }}</span><app-icon name="right"/> }
+  <span aria-current="page">{{ page.title }}</span>
+</div>
+<header class="record-heading">
+  <div class="record-heading-copy">
+    <span class="heading-icon"><app-icon [name]="page.icon"/></span>
+    <div><h1>{{ page.title }}</h1><p class="lead">{{ page.summary }}</p></div>
+  </div>
+  <div class="header-actions">
+    @if (canImport() && importKind === 'employees') {
+      <div class="split-button">
+        <button type="button" class="button secondary" (click)="modal.set('import')"><app-icon name="upload"/> Importar</button>
+        <details #importMenu><summary aria-label="Mais opções de importação"><app-icon name="chevron"/></summary>
+          <div class="nav-dropdown"><button type="button" (click)="modal.set('integration'); importMenu.open = false"><app-icon name="link"/> Integração</button></div>
+        </details>
+      </div>
+    } @else if (canImport()) {
+      <button type="button" class="button secondary" (click)="modal.set('import')"><app-icon name="upload"/> Importar</button>
+    }
+    @if (page.id === 'benefits' && workspace.permits('benefits', 'update')) {
+      <button type="button" class="button secondary" (click)="modal.set('closing')"><app-icon name="settings"/> Fechamento</button>
+    }
+    @if (page.add && workspace.permits(page.id, 'create')) {
+      <a class="button primary" [routerLink]="['/' + destination.path, 'novo']"><app-icon name="plus"/> {{ page.add }}</a>
+    }
+  </div>
+</header>
+
+@if (page.id === 'punches' && !workspace.pointIntegration()) {
+  <section class="panel empty-state"><span class="tile-icon lilac"><app-icon name="link"/></span>
+    <h2>Sem integração com ponto vigente</h2>
+  </section>
+} @else if (workspace.permits(page.id, 'read') || page.id === 'users' && workspace.hasModule('users')) {
+  @if (page.id === 'interns') {
+    <div class="segmented" aria-label="Modo de exibição">
+      <button type="button" [attr.aria-pressed]="!detailed()" (click)="changeView(false)"><app-icon name="grid"/> Exibição geral</button>
+      <button type="button" [attr.aria-pressed]="detailed()" (click)="changeView(true)"><app-icon name="clock"/> Exibição detalhada</button>
+    </div>
+  }
+  @if (detailed() && intern(); as selected) {
+    <app-attendance [intern]="selected" (back)="changeView(false)"/>
+  } @else if (detailed()) {
+    <section class="panel filter-panel">
+      <h2>Frequência dos estagiários</h2>
+      <label class="field-label" for="attendance-intern">Estagiário</label>
+      <select id="attendance-intern" [value]="internId()" (change)="internId.set($any($event.target).value)">
+        <option value="">Selecione um estagiário</option>
+        @for (row of interns(); track row.id) {
+          <option [value]="row.id">{{ row.values['name'] }} · {{ row.values['sector'] }}</option>
+        }
+      </select>
+    </section>
+  } @else {
+    <section class="panel filter-panel" aria-labelledby="filter-title">
+      <div class="filter-heading"><app-icon name="filter"/><h2 id="filter-title">Filtros de busca</h2></div>
+      <form [formGroup]="form" (ngSubmit)="search()">
+        <div class="filter-grid">
+          @for (field of page.filters; track field.key) {
+            @if (field.key === 'from') {
+              <app-date-period class="filter-period" inputId="record-period" [from]="control('from')" [to]="control('to')"/>
+            } @else if (field.key !== 'to') {
+              <app-field [field]="field" [control]="control(field.key)" [choices]="choices(field)" emptyOption="Todos"
+                [availableDates]="field.key === 'date' ? punchDates : undefined"
+                [selection]="$any(workspace.employee(control(field.key).value)?.values?.['name'] || '')" (pick)="pick.set(field.key)"/>
+            }
+          }
+        </div>
+        @if (filterError()) { <p class="error-box" role="alert">{{ filterError() }}</p> }
+        <div class="filter-actions">
+          <button type="submit" class="button primary"><app-icon name="search"/> Buscar</button>
+          <button type="button" class="button secondary" (click)="clear()">Limpar filtros</button>
+        </div>
+      </form>
+    </section>
+    <section class="panel table-panel" aria-labelledby="results-title">
+      <div class="table-heading"><h2 id="results-title">Resultados</h2><span class="count-pill">{{ records().length }}</span></div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            @for (column of page.columns; track column.key) { <th scope="col">{{ column.label }}</th> }
+            <th scope="col" class="table-actions-heading">Ações</th>
+          </tr></thead>
+          <tbody>
+            @for (row of visible(); track row.id) {
+              <tr>
+                @for (column of page.columns; track column.key) {
+                  <td [class.secondary-cell]="column.style === 'secondary'">
+                    @switch (column.style) {
+                      @case ('name') {
+                        <span class="name-cell">
+                          @if (column.key !== 'position') { <span class="avatar small">{{ initials(workspace.display(row, column.key)) }}</span> }
+                          <strong>{{ workspace.display(row, column.key) }}</strong>
+                        </span>
+                      }
+                      @case ('status') {
+                        <span class="status-pill" [attr.data-status]="workspace.display(row, column.key)">{{ workspace.display(row, column.key) }}</span>
+                      }
+                      @default { {{ workspace.display(row, column.key) }} }
+                    }
+                  </td>
+                }
+                <td>
+                  <div class="row-actions">
+                    <button type="button" class="icon-button bordered" aria-label="Visualizar" title="Visualizar" (click)="details.set(row)"><app-icon name="eye"/></button>
+                    @if (page.id === 'interns') {
+                      <button type="button" class="icon-button bordered" aria-label="Ver frequência" title="Ver frequência" (click)="showAttendance(row)"><app-icon name="clock"/></button>
+                    }
+                    @if (page.add && workspace.permits(page.id, 'update', row)) {
+                      <a class="icon-button bordered" [routerLink]="['/' + destination.path, row.id, 'editar']" aria-label="Editar" title="Editar"><app-icon name="edit"/></a>
+                      @if (page.remove) {
+                        <button type="button" class="icon-button bordered danger-icon" aria-label="Excluir" title="Excluir" (click)="deleting.set(row)"><app-icon name="trash"/></button>
+                      }
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td [attr.colspan]="page.columns.length + 1"><div class="empty-state compact-empty">
+                <span class="tile-icon lilac"><app-icon name="search"/></span><h3>Nenhum registro encontrado</h3>
+                <p>Altere os filtros para buscar novamente.</p>
+              </div></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <span>{{ first() }}–{{ first() ? first() + visible().length - 1 : 0 }} de {{ records().length }} registros</span>
+        <div>
+          <button type="button" class="icon-button bordered" aria-label="Página anterior" [disabled]="current() === 1" (click)="pageNumber.set(current() - 1)"><app-icon name="left"/></button>
+          <span class="page-number">{{ current() }} / {{ pages() }}</span>
+          <button type="button" class="icon-button bordered" aria-label="Próxima página" [disabled]="current() >= pages()" (click)="pageNumber.set(current() + 1)"><app-icon name="right"/></button>
+        </div>
+      </div>
+    </section>
+  }
+} @else {
+  <section class="panel empty-state"><span class="tile-icon lilac"><app-icon name="lock"/></span>
+    <h2>Consulta indisponível para este perfil</h2>
+  </section>
+}
+
+@if (pick()) { <app-employee-picker (closed)="pick.set('')" (selected)="selectEmployee($event)"/> }
+@if (details(); as row) {
+  <app-dialog [title]="'Detalhes · ' + page.singular" (closed)="details.set(undefined)">
+    <dl class="details-grid">
+      @for (field of detailsFields(row); track field.key) {
+        <div [class.wide]="field.wide"><dt>{{ field.label }}</dt><dd>{{ workspace.display(row, field.key) }}</dd></div>
+      }
+      @if (page.id === 'absences' && workspace.employee(row.values['employeeId']); as employee) {
+        <div><dt>Matrícula</dt><dd>{{ employee.values['registration'] }}</dd></div>
+        <div><dt>Setor</dt><dd>{{ employee.values['sector'] }}</dd></div>
+        <div><dt>Cargo</dt><dd>{{ employee.values['position'] }}</dd></div>
+        <div><dt>Tempo de serviço</dt><dd>{{ tenure($any(employee.values['admission'])) }}</dd></div>
+      }
+      @if (page.id === 'benefits' && period(row.values); as result) {
+        <div><dt>Período contemplado</dt><dd>{{ date(result.start) }} a {{ date(result.end) }}</dd></div>
+        <div><dt>Dias úteis / recebidos</dt><dd>{{ workspace.display(row, 'received') }}</dd></div>
+        @if (row.discounts?.length) {
+          <div class="wide"><dt>Descontos</dt>
+            @for (discount of row.discounts; track discount.date) {
+              <dd>{{ date(discount.date) }} · {{ discount.reason }}</dd>
+            }
+          </div>
+        }
+      }
+      @if (page.id === 'vacancies') {
+        <div><dt>Data e hora da abertura</dt><dd>{{ workspace.display(row, 'opened') }}</dd></div>
+      }
+      @if (page.id === 'users' && row.sectors?.length) {
+        <div class="wide"><dt>Setores gerenciados</dt><dd>{{ row.sectors?.join(', ') }}</dd></div>
+      }
+      @if (page.id === 'punches') {
+        @for (column of page.columns; track column.key) {
+          <div><dt>{{ column.label }}</dt><dd>{{ workspace.display(row, column.key) }}</dd></div>
+        }
+      }
+    </dl>
+    <div class="dialog-actions">
+      <button type="button" class="button secondary" (click)="details.set(undefined)">Fechar</button>
+      @if (page.add && workspace.permits(page.id, 'update', row)) {
+        <a class="button primary" [routerLink]="['/' + destination.path, row.id, 'editar']"><app-icon name="edit"/> Editar</a>
+      }
+    </div>
+  </app-dialog>
+}
+@if (deleting(); as row) {
+  <app-dialog [title]="'Excluir ' + page.singular" (closed)="deleting.set(undefined)">
+    <p>Confirme a exclusão deste registro.</p>
+    <div class="dialog-actions"><button type="button" class="button secondary" (click)="deleting.set(undefined)">Cancelar</button>
+      <button type="button" class="button danger" (click)="remove(row)"><app-icon name="trash"/> Excluir registro</button></div>
+  </app-dialog>
+}
+@if (modal() === 'import' && importKind) { <app-import-dialog [collection]="importKind" (closed)="modal.set('')"/> }
+@if (modal() === 'integration') {
+  <app-dialog title="Integração de funcionários" (closed)="modal.set('')">
+    <div class="notice"><app-icon name="link"/>
+      {{ workspace.employeeIntegration() ? 'Integração vigente' : 'Sem integração de funcionários vigente.' }}
+    </div>
+    <div class="dialog-actions"><button type="button" class="button secondary" (click)="modal.set('')">Fechar</button></div>
+  </app-dialog>
+}
+@if (modal() === 'closing') {
+  <app-dialog title="Fechamento de benefícios" (closed)="modal.set('')">
+    <div class="notice"><app-icon name="settings"/> Funcionalidade em desenvolvimento.</div>
+    <div class="dialog-actions"><button type="button" class="button secondary" (click)="modal.set('')">Fechar</button></div>
+  </app-dialog>
+}

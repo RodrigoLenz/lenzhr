@@ -1,0 +1,85 @@
+<section class="panel attendance-panel">
+  <div class="table-heading">
+    <div>
+      <button type="button" class="text-button" (click)="back.emit()"><app-icon name="left"/> Exibição geral</button>
+      <h2>{{ intern().values['name'] }}</h2>
+      <p class="muted">{{ intern().values['sector'] }} · {{ intern().values['shift'] }} · Início em {{ workspace.display(intern(), 'admission') }}</p>
+    </div>
+    @if (canEdit() && intern().values['attendance']) {
+      <button type="button" class="button primary" (click)="edit()"><app-icon name="plus"/> Adicionar dia</button>
+    }
+  </div>
+  @if (!intern().values['attendance']) {
+    <div class="empty-state"><span class="tile-icon lilac"><app-icon name="clock"/></span><h3>Controle de frequência desabilitado</h3>
+      <p>Habilite o controle no cadastro do estagiário para registrar a frequência.</p></div>
+  } @else {
+    <form class="attendance-filter" [formGroup]="filter" (ngSubmit)="search()">
+      <app-date-period inputId="attendance-period" [from]="filter.controls.from" [to]="filter.controls.to"/>
+      @if (filterError()) { <p class="error-box" role="alert">{{ filterError() }}</p> }
+      <div class="filter-actions">
+        <button type="submit" class="button primary"><app-icon name="search"/> Buscar</button>
+        <button type="button" class="button secondary" (click)="clear()">Limpar filtros</button>
+      </div>
+    </form>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Data</th><th>Registros</th><th>Situação</th><th>Horas trabalhadas</th><th>Ações</th></tr></thead>
+      <tbody>
+        @for (day of filteredDays(); track day.date) {
+          <tr><td>{{ date(day.date) }}</td><td>{{ day.punches.join(' · ') || '—' }}</td>
+            <td><span class="status-pill" [attr.data-status]="day.status">{{ day.status }}</span></td><td>{{ hours(day) }}</td>
+            <td><button type="button" class="button compact secondary" (click)="edit(day)">
+              <app-icon [name]="canEdit() ? 'edit' : 'eye'"/> {{ canEdit() ? 'Ajustar' : 'Visualizar' }}
+            </button></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5"><p class="empty-text">{{ applied().from || applied().to ? 'Nenhum registro no período selecionado.' : 'Nenhum registro de frequência.' }}</p></td></tr>
+        }
+      </tbody>
+    </table></div>
+  }
+</section>
+@if (editor()) {
+  <app-dialog [title]="canEdit() ? 'Ajustar frequência' : 'Frequência do dia'" (closed)="editor.set(false)">
+    @if (saved(); as day) {
+      <div class="notice"><app-icon name="clock"/><span>{{ hours(day) }} trabalhadas · {{ day.origin }}</span></div>
+    }
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <fieldset class="plain-fieldset" [disabled]="!canEdit()">
+        <div class="form-grid two">
+          <div><label class="field-label" for="attendance-date">Data</label>
+            <app-date-input inputId="attendance-date" label="Data" formControlName="date" [mandatory]="true"
+              [min]="$any(intern().values['admission'] || '')" [max]="$any(intern().values['endDate'] || '')" (selected)="selectDate()"/></div>
+          <div><label class="field-label" for="attendance-status">Situação</label>
+            <select id="attendance-status" formControlName="status">
+              <option>Presente</option><option>Falta</option><option>Abonado</option>
+            </select></div>
+          @if (form.controls.status.value === 'Abonado') {
+            <div class="wide"><label class="field-label" for="attendance-reason">Motivo do abono</label>
+              <input id="attendance-reason" formControlName="reason"></div>
+          }
+          <div class="wide">
+            <span class="field-label">Horários registrados</span>
+            <div class="chip-list">
+              @for (time of punches(); track time) {
+                <span class="chip">{{ time }}
+                  @if (canEdit()) { <button type="button" class="icon-button" [attr.aria-label]="'Remover horário ' + time" (click)="removeTime(time)"><app-icon name="close"/></button> }
+                </span>
+              } @empty { <span class="muted">Sem registros de horário</span> }
+            </div>
+          </div>
+          @if (canEdit()) {
+            <div class="wide"><label class="field-label" for="attendance-time">Novo horário</label>
+              <div class="input-group"><input id="attendance-time" type="time" formControlName="time">
+                <button type="button" class="button secondary" (click)="addTime()"><app-icon name="plus"/> Adicionar</button></div>
+            </div>
+          }
+        </div>
+      </fieldset>
+      @if (error()) { <p class="error-box" role="alert">{{ error() }}</p> }
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" (click)="editor.set(false)">{{ canEdit() ? 'Cancelar' : 'Fechar' }}</button>
+        @if (canEdit()) { <button type="submit" class="button primary">Salvar frequência</button> }
+      </div>
+    </form>
+  </app-dialog>
+}

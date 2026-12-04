@@ -1,0 +1,62 @@
+<main class="login-layout">
+  <section class="login-main">
+    <div class="login-wrap">
+      <div class="brand brand-large"><img src="Logo%20LenzHR.png" alt="LenzHR"></div>
+      <div class="login-form">
+        <h1>Acesse sua conta</h1>
+        <p class="lead">Entre para acessar o espaço de trabalho do LenzHR.</p>
+        <form [formGroup]="form" (ngSubmit)="signIn()">
+          <label class="field-label" for="username">Nome de usuário</label>
+          <div class="login-input"><app-icon name="user"/><input id="username" formControlName="username" placeholder="nome.sobrenome" autocomplete="username"></div>
+          <label class="field-label" for="password">Senha</label>
+          <div class="login-input"><app-icon name="lock"/>
+            <input id="password" formControlName="password" [type]="showPassword() ? 'text' : 'password'" placeholder="Digite sua senha" autocomplete="current-password">
+            <button class="icon-button" type="button" [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+              [attr.aria-pressed]="showPassword()" (click)="showPassword.set(!showPassword())"><app-icon name="eye"/></button>
+          </div>
+          <button type="button" class="text-button forgot" (click)="recovery.set(true)">Esqueci a senha</button>
+          @if (error()) { <p class="error-box" role="alert">{{ error() }}</p> }
+          <button type="submit" class="button primary login-submit">Entrar</button>
+        </form>
+        <div class="login-demo">
+          <button type="button" class="button secondary" [attr.aria-expanded]="demo()" (click)="demo.set(!demo())">
+            <app-icon name="grid"/> Acessar demonstração <app-icon name="chevron"/>
+          </button>
+          @if (demo()) {
+            <div class="demo-options">
+              @for (account of workspace.demoAccounts; track account.id) {
+                <button type="button" (click)="signInDemo(account.id)">{{ account.role }}</button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+      <footer>Ambiente demonstrativo do LenzHR</footer>
+    </div>
+  </section>
+  <aside class="login-visual">
+    <div class="visual-orbits" aria-hidden="true"></div>
+    <div class="login-preview" aria-hidden="true">
+      <div class="preview-top"><i></i><i></i><i></i></div>
+      <div class="preview-content">
+        <span class="preview-heading"></span>
+        <div class="preview-tiles"><i></i><i></i><i></i></div>
+        <div class="preview-list"><i></i><i></i><i></i></div>
+      </div>
+      <span class="preview-float"><app-icon name="people"/></span>
+    </div>
+    <div class="visual-content">
+      <h2>Gestão de pessoas</h2>
+      <p>Documentos, colaboradores, jornada e benefícios em um só espaço.</p>
+    </div>
+  </aside>
+</main>
+@if (recovery()) {
+  <app-dialog title="Recuperar acesso" (closed)="recovery.set(false)">
+    <p>Para redefinir a senha de uma conta, procure quem administra o sistema.</p>
+    <div class="notice"><app-icon name="alert"/>
+      <span>Na demonstração, os perfis iniciais usam a senha <strong>{{ demoPassword }}</strong>.</span>
+    </div>
+    <div class="dialog-actions"><button type="button" class="button primary" (click)="recovery.set(false)">Entendi</button></div>
+  </app-dialog>
+}

@@ -1,0 +1,58 @@
+<section class="home-hero">
+  <div class="hero-content">
+    <span class="hero-date"><app-icon name="calendar"/> {{ date }}</span>
+    <h1>Olá, {{ name() }}!</h1>
+    <p>Acompanhe a rotina de RH e acesse seus módulos de trabalho.</p>
+  </div>
+  <div class="hero-illustration" aria-hidden="true">
+    <div class="hero-rings"></div>
+    <div class="hero-id"><span class="hero-id-icon"><app-icon name="people"/></span><i></i><i></i><i></i></div>
+    <div class="hero-bubble"><app-icon name="check"/></div>
+  </div>
+</section>
+@if (stats().length) {
+  <section class="overview" aria-labelledby="overview-title">
+    <header class="section-heading"><h2 id="overview-title">Visão geral</h2><span>Dados do espaço de trabalho</span></header>
+    <div class="stat-grid">
+      @for (stat of stats(); track stat.id) {
+        <a class="stat-card" [routerLink]="'/' + stat.target.path">
+          <span class="tile-icon" [class]="stat.accent"><app-icon [name]="stat.target.icon"/></span>
+          <span class="stat-data"><span>{{ stat.label }}</span><strong>{{ stat.count }}</strong></span>
+        </a>
+      }
+    </div>
+  </section>
+}
+<div class="home-panels">
+  <section class="panel home-panel" aria-labelledby="notification-title">
+    <header class="home-panel-heading">
+      <span class="panel-symbol"><app-icon name="bell"/></span><h2 id="notification-title">Notificações</h2>
+      @if (notifications().length) { <span class="count-pill">{{ notifications().length }}</span> }
+    </header>
+    <div class="panel-list">
+      @for (notification of notifications(); track notification.title) {
+        <a [routerLink]="'/' + notification.target.path" class="panel-row">
+          <span class="tile-icon" [class]="notification.accent"><app-icon [name]="notification.icon"/></span>
+          <span class="panel-copy"><strong>{{ notification.title }}</strong><span>{{ notification.text }}</span></span>
+          <app-icon class="row-chevron" name="right"/>
+        </a>
+      } @empty {
+        <p class="empty-text">Você está em dia com as notificações.</p>
+      }
+    </div>
+  </section>
+  @if (shortcuts().length) {
+    <section class="panel home-panel" aria-labelledby="shortcut-title">
+      <header class="home-panel-heading"><span class="panel-symbol"><app-icon name="grid"/></span><h2 id="shortcut-title">Acesso rápido</h2></header>
+      <div class="panel-list">
+        @for (shortcut of shortcuts(); track shortcut.id) {
+          <a [routerLink]="'/' + shortcut.target.path" class="panel-row">
+            <span class="tile-icon" [class]="shortcut.accent"><app-icon [name]="shortcut.target.icon"/></span>
+            <span class="panel-copy"><strong>{{ shortcut.target.label }}</strong><span>{{ shortcut.text }}</span></span>
+            <app-icon class="row-chevron" name="right"/>
+          </a>
+        }
+      </div>
+    </section>
+  }
+</div>

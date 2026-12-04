@@ -1,0 +1,129 @@
+<div class="breadcrumb"><a routerLink="/">Início</a><app-icon name="right"/>
+  <a [routerLink]="returning">{{ page.title }}</a><app-icon name="right"/><span aria-current="page">{{ title }}</span>
+</div>
+<header class="record-heading">
+  <div class="record-heading-copy"><span class="heading-icon"><app-icon [name]="page.icon"/></span>
+    <div><h1>{{ title }}</h1><p class="lead">Preencha os dados do registro. Os campos com * são obrigatórios.</p></div>
+  </div>
+</header>
+<form class="edit-layout" [formGroup]="form" (ngSubmit)="save()">
+  <section class="panel edit-panel" aria-labelledby="form-title">
+    <h2 id="form-title">Dados do cadastro</h2>
+    <div class="form-grid two">
+      @for (field of fields(); track field.key) {
+        <app-field [class.wide]="field.wide" [field]="field" [control]="control(field.key)"
+          [mandatory]="required(field, $any(values()))" [choices]="choices(field)"
+          [selection]="$any(workspace.employee(control(field.key).value)?.values?.['name'] || '')"
+          [canAdd]="!!field.catalog && page.id === 'employees'" (pick)="pick.set(field.key)"
+          (add)="beginCatalog(field)" (regenerate)="regenerate()"/>
+        @if (page.id === 'absences' && field.key === 'employeeId' && selectedEmployee(); as employee) {
+          <div class="wide employee-summary">
+            <span class="tile-icon blue"><app-icon name="user"/></span>
+            <div><strong>{{ employee.values['name'] }}</strong>
+              <span>Matrícula {{ employee.values['registration'] }} · {{ employee.values['position'] }} · {{ employee.values['sector'] }}</span>
+              <span>Admissão em {{ workspace.display(employee, 'admission') }} · {{ tenure($any(employee.values['admission'])) }} de serviço</span>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  </section>
+  @if (page.id === 'benefits') {
+    <section class="panel edit-panel">
+      <h2>Período e descontos</h2>
+      @if (period(); as range) {
+        <div class="notice"><app-icon name="calendar"/><span>{{ formatDate(range.start) }} a {{ formatDate(range.end) }} · {{ range.workdays }} dias úteis calculados</span></div>
+      } @else { <p class="muted">Selecione um intervalo válido para calcular os dias úteis.</p> }
+      <div class="discount-grid">
+        <div><label for="discount-date" class="field-label">Data do desconto</label>
+          <app-date-input inputId="discount-date" label="Data do desconto" [formControl]="discountDate"
+            [min]="period()?.start || ''" [max]="period()?.end || ''"/></div>
+        <div><label for="discount-reason" class="field-label">Motivo do desconto</label><input id="discount-reason" [formControl]="discountReason"></div>
+        <button type="button" class="button secondary" (click)="addDiscount()"><app-icon name="plus"/> Incluir</button>
+      </div>
+      @if (discountError()) { <p class="error-box" role="alert">{{ discountError() }}</p> }
+      @if (discounts().length) {
+        <ul class="discount-list">
+          @for (discount of discounts(); track discount.date) {
+            <li><span>{{ formatDate(discount.date) }} · {{ discount.reason }}</span>
+              <button type="button" class="icon-button danger-icon" [attr.aria-label]="'Remover desconto de ' + formatDate(discount.date)"
+                (click)="removeDiscount(discount.date)"><app-icon name="trash"/></button></li>
+          }
+        </ul>
+      }
+    </section>
+  }
+  @if (page.id === 'users') {
+    @if (existing) {
+      <section class="panel edit-panel">
+        <h2>Senha</h2>
+        <label class="toggle-field">
+          <input type="checkbox" [checked]="resetPassword()" (change)="resetPassword.set($any($event.target).checked)">
+          <span>Redefinir senha</span>
+        </label>
+        @if (resetPassword()) { <p class="muted">Uma senha provisória será gerada ao salvar.</p> }
+      </section>
+    }
+    @if (role() === 'Gestor') {
+      <section class="panel edit-panel">
+        <h2>Setores gerenciados <span class="required">*</span></h2>
+        <div class="checkbox-list">
+          @for (sector of workspace.catalog('sector'); track sector) {
+            <label><input type="checkbox" [checked]="sectors().includes(sector)" (change)="toggleSector(sector, $any($event.target).checked)"> {{ sector }}</label>
+          }
+        </div>
+      </section>
+    }
+    <section class="panel edit-panel">
+      <h2>Permissões por módulo</h2>
+      @if (role() === 'Superusuário') {
+        <p class="muted">O superusuário tem acesso integral a todos os módulos.</p>
+      } @else {
+        <div class="table-scroll permission-table"><table>
+          <thead><tr><th scope="col">Módulo</th>@for (level of levels; track level.id) { <th scope="col">{{ level.label }}</th> }</tr></thead>
+          <tbody>@for (target of targets; track target.id) {
+            <tr><th scope="row">{{ target.label }}</th>
+              @for (level of levels; track level.id) {
+                <td><input type="checkbox" [attr.aria-label]="target.label + ' · ' + level.label"
+                  [disabled]="!allowed(role(), target.id).includes(level.id)"
+                  [checked]="hasPermission(target.id, level.id)" (change)="togglePermission(target.id, level.id, $any($event.target).checked)"></td>
+              }
+            </tr>
+          }</tbody>
+        </table></div>
+      }
+    </section>
+  }
+  @if (error()) { <p class="error-box" role="alert">{{ error() }}</p> }
+  <div class="form-actions">
+    <a class="button secondary" [routerLink]="returning">Cancelar</a>
+    <button type="submit" class="button primary"><app-icon name="check"/> Salvar {{ page.singular }}</button>
+  </div>
+</form>
+@if (pick()) { <app-employee-picker (closed)="pick.set('')" (selected)="selectEmployee($event)"/> }
+@if (addCatalogField(); as field) {
+  <app-dialog [title]="'Adicionar ' + field.label.toLowerCase()" (closed)="addCatalogField.set(undefined)">
+    <form (ngSubmit)="saveCatalog(field)">
+      <label class="field-label" for="catalog-name">Nome</label><input id="catalog-name" [formControl]="newCatalog" autofocus>
+      @if (catalogError()) { <p class="error-box" role="alert">{{ catalogError() }}</p> }
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" (click)="addCatalogField.set(undefined)">Cancelar</button>
+        <button type="submit" class="button primary">Adicionar</button>
+      </div>
+    </form>
+  </app-dialog>
+}
+@if (welcome(); as user) {
+  <app-dialog [title]="resetPassword() ? 'Senha redefinida' : 'Prévia de boas-vindas'" (closed)="finish()">
+    <dl class="details-grid">
+      @if (!resetPassword()) { <div class="wide"><dt>Destinatário</dt><dd>{{ user.values['email'] }}</dd></div> }
+      <div><dt>Nome de usuário</dt><dd>{{ user.values['username'] }}</dd></div>
+      <div><dt>Senha provisória</dt><dd>{{ user.values['password'] }}</dd></div>
+    </dl>
+    @if (!resetPassword()) {
+      <p>Olá, {{ user.values['name'] }}. Use seu nome de usuário e a senha provisória para acessar o LenzHR.</p>
+      <p class="muted">O envio de e-mail estará disponível em uma etapa futura.</p>
+    }
+    <div class="dialog-actions"><button type="button" class="button primary" (click)="finish()">Concluir</button></div>
+  </app-dialog>
+}

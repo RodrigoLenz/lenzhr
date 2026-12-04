@@ -1,0 +1,47 @@
+<div class="date-field">
+  <button #trigger type="button" class="input-button" [id]="inputId()" [class.placeholder]="!value()"
+    [attr.aria-label]="label() + ', ' + displayed()" [attr.aria-controls]="inputId() + '-calendar'"
+    [attr.popovertarget]="inputId() + '-calendar'" [attr.aria-expanded]="open()" aria-haspopup="dialog"
+    [disabled]="disabled()" (blur)="onBlur()" (click)="prepare()">
+    <app-icon name="calendar"/><span>{{ displayed() }}</span>
+  </button>
+  @if (value() && !mandatory() && !disabled()) {
+    <button type="button" class="icon-button clear" [attr.aria-label]="'Limpar ' + label().toLowerCase()" (click)="choose('')"><app-icon name="close"/></button>
+  }
+</div>
+
+<section #calendar popover="auto" role="dialog" class="calendar" [id]="inputId() + '-calendar'"
+  [attr.aria-label]="label()" (toggle)="visibilityChanged()" (keydown.escape)="trigger.focus()">
+  <div class="calendar-header">
+    @if (mode() === 'date') {
+      <button type="button" class="icon-button" aria-label="Mês anterior" [disabled]="year() === 1 && month() === 1" (click)="moveMonth(-1)"><app-icon name="left"/></button>
+      <select aria-label="Mês" [value]="month()" (change)="month.set(+$any($event.target).value)">
+        @for (name of months; track name; let i = $index) { <option [value]="i + 1">{{ name }}</option> }
+      </select>
+    }
+    <input aria-label="Ano" type="number" min="1" max="9999" [value]="year()" (change)="setYear($any($event.target))"
+      (keydown.enter)="$event.preventDefault(); setYear($any($event.target))">
+    @if (mode() === 'date') {
+      <button type="button" class="icon-button" aria-label="Próximo mês" [disabled]="year() === 9999 && month() === 12" (click)="moveMonth(1)"><app-icon name="right"/></button>
+    }
+  </div>
+  @if (mode() === 'month') {
+    <div class="months" aria-label="Meses">
+      @for (name of months; track name; let i = $index) {
+        <button type="button" [attr.aria-pressed]="value() === keyForMonth(i)" [disabled]="!isAvailable(keyForMonth(i))"
+          (click)="choose(keyForMonth(i))">{{ name }}</button>
+      }
+    </div>
+  } @else {
+    <div class="days" role="group" [attr.aria-label]="monthTitle()">
+      @for (name of weekdays; track name) { <span class="weekday" aria-hidden="true">{{ name }}</span> }
+      @for (cell of cells(); track $index) {
+        @if (cell) {
+          <button type="button" [attr.aria-label]="date(cell.key)" [attr.aria-pressed]="cell.key === value()"
+            [attr.aria-current]="cell.key === today ? 'date' : null" [attr.data-current]="cell.key === today && isAvailable(cell.key)"
+            [disabled]="!isAvailable(cell.key)" (click)="choose(cell.key)">{{ cell.day }}</button>
+        } @else { <span aria-hidden="true"></span> }
+      }
+    </div>
+  }
+</section>

@@ -1,0 +1,53 @@
+<a class="skip-link" href="#main-content">Ir para o conteúdo</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" routerLink="/" aria-label="LenzHR, início" (click)="closeNavigation()"><img src="Logo%20LenzHR.png" alt="LenzHR"></a>
+    <button class="icon-button mobile-menu-button" type="button" aria-label="Menu de navegação" [attr.aria-expanded]="mobile()"
+      (click)="mobile.set(!mobile()); $event.stopPropagation()"><app-icon name="menu"/></button>
+    <nav aria-label="Menu principal" [class.mobile-open]="mobile()">
+      <a class="nav-link home-link" routerLink="/" routerLinkActive="is-active" [routerLinkActiveOptions]="{exact: true}"
+        (click)="closeNavigation()"><app-icon name="home"/> Início</a>
+      @for (group of navigation(); track group.label) {
+        @if (group.entries.length === 1 && group.label === group.entries[0].label) {
+          <a class="nav-link" [routerLink]="'/' + group.entries[0].path" routerLinkActive="is-active"
+            (click)="closeNavigation()">{{ group.label }}</a>
+        } @else {
+          <div class="nav-group" routerLinkActive="is-active">
+            <button type="button" class="nav-link" [attr.aria-expanded]="openMenu() === group.label"
+              (click)="toggle(group.label, $event)">{{ group.label }} <app-icon name="chevron"/></button>
+            <div class="nav-dropdown" [hidden]="openMenu() !== group.label">
+              @for (entry of group.entries; track entry.id) {
+                <a [routerLink]="'/' + entry.path" routerLinkActive="current" (click)="closeNavigation()">
+                  <app-icon [name]="entry.icon"/> {{ entry.label }}
+                </a>
+              }
+            </div>
+          </div>
+        }
+      }
+    </nav>
+    @if (workspace.currentUser(); as user) {
+      <div class="account">
+        <button type="button" class="account-button" [attr.aria-expanded]="openMenu() === 'perfil'" (click)="toggle('perfil', $event)">
+          <span class="avatar">{{ initials($any(user.values['name'])) }}</span>
+          <span class="account-label"><strong>{{ user.values['name'] }}</strong><small>{{ workspace.role() }}</small></span>
+          <app-icon name="chevron"/>
+        </button>
+        @if (openMenu() === 'perfil') {
+          <div class="nav-dropdown account-dropdown">
+            <button type="button" (click)="signOut()"><app-icon name="logout"/> Sair da conta</button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</header>
+<main id="main-content" class="workspace" tabindex="-1">
+  <router-outlet/>
+</main>
+<footer class="workspace-footer"><span>LenzHR</span><span>Ambiente demonstrativo</span></footer>
+@if (workspace.feedback(); as message) {
+  <div class="toast" role="status"><app-icon name="check"/> {{ message }}
+    <button type="button" class="icon-button" aria-label="Fechar aviso" (click)="workspace.feedback.set('')"><app-icon name="close"/></button>
+  </div>
+}

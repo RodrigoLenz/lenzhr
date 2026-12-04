@@ -1,0 +1,49 @@
+@if (field().type === 'toggle') {
+  <label class="toggle-field">
+    <input type="checkbox" [formControl]="control()">
+    <span>{{ field().label }}</span>
+  </label>
+} @else {
+  <label class="field-label" [attr.for]="'field-' + field().key">
+    {{ field().label }} @if (mandatory()) { <span class="required">*</span> }
+  </label>
+  @if (field().type === 'employee') {
+    <div class="input-group">
+      <button type="button" class="input-button" [id]="'field-' + field().key" (click)="pick.emit()">
+        <app-icon name="search"/> <span>{{ selection() || 'Buscar funcionário' }}</span>
+      </button>
+      @if (control().value) {
+        <button class="icon-button bordered" type="button" aria-label="Limpar funcionário" (click)="control().setValue('')"><app-icon name="close"/></button>
+      }
+    </div>
+  } @else if (field().type === 'select' || field().type === 'manager') {
+    <div class="input-group">
+      <select [id]="'field-' + field().key" [formControl]="control()" [attr.aria-required]="mandatory()">
+        <option value="">{{ mandatory() ? 'Selecione' : emptyOption() }}</option>
+        @for (option of choices(); track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+      @if (canAdd()) {
+        <button class="icon-button bordered" type="button" [attr.aria-label]="'Adicionar ' + field().label.toLowerCase()" (click)="add.emit()"><app-icon name="plus"/></button>
+      }
+    </div>
+  } @else if (field().type === 'textarea') {
+    <textarea [id]="'field-' + field().key" [formControl]="control()" rows="4" [attr.aria-required]="mandatory()"></textarea>
+  } @else if (field().type === 'date' || field().type === 'month') {
+    <app-date-input [inputId]="'field-' + field().key" [label]="field().label" [formControl]="control()"
+      [mode]="field().type === 'month' ? 'month' : 'date'" [available]="availableDates()" [mandatory]="mandatory()"/>
+  } @else if (field().type === 'digits') {
+    <input [id]="'field-' + field().key" type="text" inputmode="numeric" pattern="[0-9]*" [value]="control().value ?? ''"
+      [attr.aria-required]="mandatory()" [disabled]="control().disabled" (input)="digits($event)" (blur)="control().markAsTouched()">
+  } @else {
+    <div class="input-group">
+      <input [id]="'field-' + field().key" [formControl]="control()" [type]="field().type || 'text'"
+        [placeholder]="field().placeholder || ''" [attr.min]="field().min ?? null" [attr.max]="field().max ?? null"
+        [attr.step]="field().step ?? null" [readOnly]="!!field().locked" [attr.aria-required]="mandatory()">
+      @if (field().locked) {
+        <button class="icon-button bordered" type="button" aria-label="Gerar senha provisória" (click)="regenerate.emit()"><app-icon name="refresh"/></button>
+      }
+    </div>
+  }
+}
